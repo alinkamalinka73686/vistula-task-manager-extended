@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Statistics</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px 16px; line-height: 1.5; }
+    button { font: inherit; padding: 8px 12px; cursor: pointer; }
+    .error { color: #c62828; }
+  </style>
+</head>
+<body>
+  <h1>Statistics</h1>
+  <p>Implemented by student ID: <strong id="student-id">73795</strong></p>
+
+  <p>Total tasks: <span id="total">-</span></p>
+  <p>Completed tasks: <span id="completed">-</span></p>
+  <p>Incomplete tasks: <span id="incomplete">-</span></p>
+  <p>Completed, %: <span id="percent">-</span></p>
+
+  <h2>Tasks in each category</h2>
+  <ul id="per-category"></ul>
+
+  <p id="message" role="status"></p>
+  <button id="refresh">Refresh Statistics</button>
+  <p><a href="index.html">Back to tasks</a></p>
+
+  <script>
+    async function loadStatistics() {
+      const message = document.getElementById("message");
+      message.textContent = "Loading...";
+      message.className = "";
+      try {
+        const cfg = await (await fetch("config.json")).json();
+        const base = cfg.supabaseUrl + "/rest/v1/";
+        const headers = {
+          apikey: cfg.supabasePublishableKey,
+          Authorization: "Bearer " + cfg.supabaseKey,
+        };
+
+        const tasks = await (await fetch(base + "tasks?select=*", { headers })).json();
+        const categories = await (await fetch(base + "categories?select=*", { headers })).json();
+
+        const total = tasks.length;
+        const completed = tasks.filter((t) => t.completed).length;
+        const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+        document.getElementById("total").textContent = total;
+        document.getElementById("completed").textContent = completed;
+        document.getElementById("incomplete").textContent = total - completed;
+        document.getElementById("percent").textContent = percent + "%";
+
+        const ul = document.getElementById("per-category");
+        ul.innerHTML = "";
+        categories.forEach((c) => {
+          const count = tasks.filter((t) => t.category_id === c.id).length;
+          const li = document.createElement("li");
+          li.textContent = c.name + ": " + count;
+          ul.appendChild(li);
+        });
+        message.textContent = "";
+      } catch (e) {
+        message.textContent = "Could not load statistics: " + e.message;
+        message.className = "error";
+      }
+    }
+
+    document.getElementById("refresh").addEventListener("click", loadStatistics);
+    loadStatistics();
+  </script>
+</body>
+</html>
