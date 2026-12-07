@@ -83,14 +83,13 @@
 </main>
 
 <script>
-let API = "";       // Supabase REST URL, e.g. https://xxxx.supabase.co/rest/v1
-let HEADERS = {};   // apikey + Authorization headers
+let API = "";       
+let HEADERS = {};   
 let categories = [];
 let editingId = null;
 
 const $ = (id) => document.getElementById(id);
 
-// Generic helper: sends a request to the Supabase REST API
 async function api(path, method = "GET", body) {
   const res = await fetch(API + path, {
     method,
@@ -103,7 +102,6 @@ async function api(path, method = "GET", body) {
 
 function showError(e) { $("msg").textContent = e ? "Error: " + e.message : ""; }
 
-// GET /categories?select=*
 async function loadCategories() {
   categories = await api("/categories?select=*&order=name");
   const options = categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
@@ -115,7 +113,6 @@ async function loadCategories() {
   if (f) $("filterCat").value = f;
 }
 
-// GET /tasks?select=*,categories(name)&category_id=eq.X&completed=eq.Y
 async function loadTasks() {
   let q = "/tasks?select=*,categories(name)&order=id";
   if ($("filterCat").value !== "all") q += "&category_id=eq." + $("filterCat").value;
@@ -144,7 +141,6 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-// POST /categories
 $("addCat").onclick = async () => {
   const name = $("catName").value.trim();
   if (!name) return;
@@ -152,7 +148,6 @@ $("addCat").onclick = async () => {
   catch (e) { showError(e); }
 };
 
-// POST /tasks  or  PATCH /tasks?id=eq.X (also changes the category)
 $("save").onclick = async () => {
   const title = $("title").value.trim();
   if (!title) return showError(new Error("Title is required"));
@@ -191,12 +186,10 @@ function resetForm() {
 }
 $("cancel").onclick = resetForm;
 
-// PATCH /tasks?id=eq.X  { completed }
 async function toggle(id, completed) {
   try { await api("/tasks?id=eq." + id, "PATCH", { completed }); await loadTasks(); } catch (e) { showError(e); }
 }
 
-// DELETE /tasks?id=eq.X
 async function removeTask(id) {
   if (!confirm("Delete this task?")) return;
   try { await api("/tasks?id=eq." + id, "DELETE"); await loadTasks(); } catch (e) { showError(e); }
@@ -205,13 +198,11 @@ async function removeTask(id) {
 $("filterCat").onchange = loadTasks;
 $("filterStatus").onchange = loadTasks;
 
-// Start: read config.json, then load data
 (async () => {
   try {
     const cfg = await (await fetch("config.json")).json();
     API = cfg.supabaseUrl.replace(/\/$/, "") + "/rest/v1";
     HEADERS = { apikey: cfg.supabaseKey };
-    // Old-style anon keys are JWTs (start with "eyJ") and need the Authorization header; new sb_publishable_ keys do not.
     if (cfg.supabaseKey.startsWith("eyJ")) HEADERS.Authorization = "Bearer " + cfg.supabaseKey;
     await loadCategories();
     await loadTasks();
