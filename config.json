@@ -1,4 +1,4 @@
 {
-  "supabaseUrl": "https://awigbyqjkixfafxmwzts.supabase.co",
-  "supabaseAnonKey": "sb_publishable_QAgeYQDLWvqL9xEdI-A8Kw_pADK7wNy"
+  "supabaseUrl": "https://YOUR-PROJECT-ID.supabase.co",
+  "supabaseKey": "YOUR-ANON-PUBLIC-KEY"
 }
