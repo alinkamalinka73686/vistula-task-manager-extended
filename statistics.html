@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Statistics</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px 16px; line-height: 1.5; }
-    button { font: inherit; padding: 8px 12px; cursor: pointer; }
+    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
     .error { color: #c62828; }
+    button { padding: 10px 16px; font-size: 16px; cursor: pointer; }
   </style>
 </head>
 <body>
   <h1>Statistics</h1>
-  <p>Implemented by student ID: <strong id="student-id">73795</strong></p>
+  <p>Implemented by student ID: <strong>73795</strong></p>
 
   <p>Total tasks: <span id="total">-</span></p>
   <p>Completed tasks: <span id="completed">-</span></p>
@@ -20,49 +20,68 @@
   <p>Completed, %: <span id="percent">-</span></p>
 
   <h2>Tasks in each category</h2>
-  <ul id="per-category"></ul>
+  <ul id="categories"></ul>
+  <p id="error" class="error"></p>
 
-  <p id="message" role="status"></p>
   <button id="refresh">Refresh Statistics</button>
   <p><a href="index.html">Back to tasks</a></p>
 
   <script>
     async function loadStatistics() {
-      const message = document.getElementById("message");
-      message.textContent = "Loading...";
-      message.className = "";
+      const errorEl = document.getElementById("error");
+      errorEl.textContent = "";
+
       try {
-        const cfg = await (await fetch("config.json")).json();
-        const base = cfg.supabaseUrl + "/rest/v1/";
-        const headers = {
-          apikey: cfg.supabasePublishableKey,
-          Authorization: "Bearer " + cfg.supabaseKey,
-        };
+      
+        const cfgRes = await fetch("config.json", { cache: "no-store" });
+        if (!cfgRes.ok) throw new Error("config.json not found (" + cfgRes.status + ")");
+        const config = await cfgRes.json();
 
-        const tasks = await (await fetch(base + "tasks?select=*", { headers })).json();
-        const categories = await (await fetch(base + "categories?select=*", { headers })).json();
+        const baseUrl = (config.supabaseUrl || config.SUPABASE_URL || config.url).replace(/\/$/, "");
+        const key = config.supabaseKey || config.supabaseAnonKey || config.SUPABASE_KEY || config.anonKey || config.key;
 
+        const res = await fetch(baseUrl + "/rest/v1/tasks?select=*,categories(name)", {
+          headers: {
+            apikey: key,
+            Authorization: "Bearer " + key
+          }
+        });
+        const tasks = await res.json();
+
+        if (!res.ok || !Array.isArray(tasks)) {
+          throw new Error((tasks && tasks.message) || "Supabase error " + res.status);
+        }
+        
         const total = tasks.length;
-        const completed = tasks.filter((t) => t.completed).length;
+        const completed = tasks.filter(t => t.completed === true).length;
+        const incomplete = total - completed;
         const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
 
         document.getElementById("total").textContent = total;
         document.getElementById("completed").textContent = completed;
-        document.getElementById("incomplete").textContent = total - completed;
+        document.getElementById("incomplete").textContent = incomplete;
         document.getElementById("percent").textContent = percent + "%";
 
-        const ul = document.getElementById("per-category");
-        ul.innerHTML = "";
-        categories.forEach((c) => {
-          const count = tasks.filter((t) => t.category_id === c.id).length;
-          const li = document.createElement("li");
-          li.textContent = c.name + ": " + count;
-          ul.appendChild(li);
+        const counts = {};
+        tasks.forEach(t => {
+          const name = t.categories && t.categories.name ? t.categories.name : "No category";
+          counts[name] = (counts[name] || 0) + 1;
         });
-        message.textContent = "";
-      } catch (e) {
-        message.textContent = "Could not load statistics: " + e.message;
-        message.className = "error";
+
+        const list = document.getElementById("categories");
+        list.innerHTML = "";
+        const names = Object.keys(counts);
+        if (names.length === 0) {
+          list.innerHTML = "<li>No tasks</li>";
+        } else {
+          names.forEach(name => {
+            const li = document.createElement("li");
+            li.textContent = name + ": " + counts[name];
+            list.appendChild(li);
+          });
+        }
+      } catch (err) {
+        errorEl.textContent = "Could not load statistics: " + err.message;
       }
     }
 
