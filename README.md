@@ -46,5 +46,4 @@ which references `categories.id`.
 | PATCH | `/tasks?id=eq.1` | Update task 1 (including category) |
 
 ## Pull Requests
-- Statistics page added to my repository by my partner: https://github.com/alinkamalinka73686/vistula-task-manager-extended/pull/1
-- Statistics page added by me to my partner's repository: https://github.com/73795/vistula-task-manager-extended/pull/2
+Statistics page added by me to my partner's repository: https://github.com/73795/vistula-task-manager-extended/pull/1 and https://github.com/73795/vistula-task-manager-extended/pull/3
